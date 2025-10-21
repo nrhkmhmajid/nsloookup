@@ -1,0 +1,61 @@
+import dns.resolver
+import time
+import socket
+
+# Daftar DNS Server yang akan diuji (kamu bisa tambah lagi)
+dns_servers = {
+    "Google DNS": "8.8.8.8",
+    "Cloudflare DNS": "1.1.1.1",
+    "OpenDNS": "208.67.222.222",
+    "Quad9": "9.9.9.9"
+}
+
+def dns_lookup(domain, dns_server):
+    resolver = dns.resolver.Resolver()
+    resolver.nameservers = [dns_server]
+
+    try:
+        start_time = time.time()
+        answers = resolver.resolve(domain, 'A')
+        end_time = time.time()
+
+        duration = (end_time - start_time) * 1000  # konversi ke milidetik
+        ip_list = [rdata.to_text() for rdata in answers]
+        return ip_list, duration
+
+    except dns.resolver.NXDOMAIN:
+        return None, "Domain tidak ditemukan"
+    except dns.resolver.Timeout:
+        return None, "Timeout - Server tidak merespons"
+    except Exception as e:
+        return None, f"Error: {e}"
+
+def analyze_dns(domain):
+    print(f"\n🔍 Analisis DNS Lookup untuk domain: {domain}")
+    print("============================================================\n")
+
+    fastest_dns = None
+    fastest_time = float('inf')
+
+    for name, server in dns_servers.items():
+        print(f"🌐 Menggunakan {name} ({server})")
+        result, info = dns_lookup(domain, server)
+        if result:
+            print(f"   ➜ IP Address: {', '.join(result)}")
+            print(f"   ⏱️  Waktu Respon: {info:.2f} ms")
+            if info < fastest_time:
+                fastest_time = info
+                fastest_dns = name
+        else:
+            print(f"   ⚠️  {info}")
+        print("------------------------------------------------------------")
+
+    if fastest_dns != None:
+        print(f"✅ DNS tercepat untuk domain ini adalah: {fastest_dns} ({fastest_time:.2f} ms)\n")
+    else:
+        print("❌ Tidak ada DNS server yang merespons.\n")
+
+if __name__ == "__main__":
+    print("=== DNS Lookup Analyzer ===")
+    domain = input("Masukkan nama domain yang ingin diperiksa (contoh: www.cisco.com): ")
+    analyze_dns(domain)
